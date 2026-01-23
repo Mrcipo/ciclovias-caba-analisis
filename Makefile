@@ -1,53 +1,164 @@
-.PHONY: help build up down restart logs test lint format clean
+.PHONY: help up down logs etl test demo health install clean streamlit
 
-help: ## Mostrar este mensaje de ayuda
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
+# Color outputs
+BLUE := \033[0;34m
+GREEN := \033[0;32m
+YELLOW := \033[0;33m
+RED := \033[0;31m
+NC := \033[0m
 
-build: ## Construir los containers
-	docker compose build
+# Project
+PROJECT_NAME := ciclovias-caba-analisis
+DOCKER_IMAGE := $(PROJECT_NAME):latest
+DOCKER_COMPOSE := docker-compose
 
-up: ## Levantar los servicios
-	docker compose up -d
+help:
+	@echo "$(BLUE)╔════════════════════════════════════════════════════════════════╗$(NC)"
+	@echo "$(BLUE)║  $(PROJECT_NAME) - Runbook de Ejecución$(NC)"
+	@echo "$(BLUE)╚════════════════════════════════════════════════════════════════╝$(NC)"
+	@echo ""
+	@echo "$(GREEN)Comandos Disponibles:$(NC)"
+	@echo ""
+	@echo "  $(YELLOW)make up$(NC)          Iniciar servicios (Docker Compose)"
+	@echo "  $(YELLOW)make down$(NC)        Detener servicios"
+	@echo "  $(YELLOW)make restart$(NC)     Reiniciar servicios"
+	@echo "  $(YELLOW)make install$(NC)     Instalar dependencias"
+	@echo ""
+	@echo "$(GREEN)Ejecución:$(NC)"
+	@echo ""
+	@echo "  $(YELLOW)make etl$(NC)         Ejecutar pipeline ETL (load + transform)"
+	@echo "  $(YELLOW)make test$(NC)        Ejecutar tests (pytest)"
+	@echo "  $(YELLOW)make test-cov$(NC)    Tests con coverage"
+	@echo "  $(YELLOW)make demo$(NC)        Ejecutar demo interactiva (ETAPA 5)"
+	@echo "  $(YELLOW)make health$(NC)      Verificar salud del sistema"
+	@echo "  $(YELLOW)make streamlit$(NC)   Ejecutar demo Streamlit"
+	@echo ""
+	@echo "$(GREEN)Logs & Debug:$(NC)"
+	@echo ""
+	@echo "  $(YELLOW)make logs$(NC)        Ver logs en vivo"
+	@echo "  $(YELLOW)make shell$(NC)       Acceder a shell del container"
+	@echo "  $(YELLOW)make db-shell$(NC)    Acceder a PostgreSQL"
+	@echo ""
+	@echo "$(GREEN)Limpieza:$(NC)"
+	@echo ""
+	@echo "  $(YELLOW)make clean$(NC)       Eliminar containers y volúmenes"
+	@echo "  $(YELLOW)make build$(NC)       Rebuild imagen Docker"
+	@echo ""
+	@echo "$(GREEN)Endpoints:$(NC)"
+	@echo ""
+	@echo "  API:         http://localhost:8000"
+	@echo "  Swagger:     http://localhost:8000/api/v1/docs"
+	@echo "  ReDoc:       http://localhost:8000/api/v1/redoc"
+	@echo "  Health:      http://localhost:8000/health"
+	@echo ""
 
-down: ## Detener los servicios
-	docker compose down
+# Docker operations
+up:
+	@echo "$(GREEN)▶ Iniciando servicios...$(NC)"
+	@$(DOCKER_COMPOSE) up -d
+	@echo "$(GREEN)✓ Servicios iniciados$(NC)"
+	@echo "  Esperando ~20 segundos para inicialización..."
+	@sleep 20
+	@$(MAKE) health
 
-restart: down up ## Reiniciar los servicios
+down:
+	@echo "$(YELLOW)■ Deteniendo servicios...$(NC)"
+	@$(DOCKER_COMPOSE) down
+	@echo "$(GREEN)✓ Servicios detenidos$(NC)"
 
-logs: ## Ver logs de la aplicación
-	docker compose logs -f app
+restart: down up
+	@echo "$(GREEN)✓ Servicios reiniciados$(NC)"
 
-logs-all: ## Ver logs de todos los servicios
-	docker compose logs -f
+build:
+	@echo "$(GREEN)▶ Rebuilding imagen Docker...$(NC)"
+	@$(DOCKER_COMPOSE) build --no-cache
+	@echo "$(GREEN)✓ Imagen reconstruida$(NC)"
 
-test: ## Ejecutar tests
-	docker compose exec app pytest -v
+# Installation
+install:
+	@echo "$(GREEN)▶ Instalando dependencias...$(NC)"
+	@pip install -r requirements.txt
+	@echo "$(GREEN)✓ Dependencias instaladas$(NC)"
 
-test-cov: ## Ejecutar tests con coverage
-	docker compose exec app pytest --cov --cov-report=term-missing --cov-report=html
+# ETL Operations
+etl:
+	@echo "$(GREEN)▶ Ejecutando ETL Pipeline...$(NC)"
+	@echo "  Step 1: Load raw data"
+	@$(DOCKER_COMPOSE) exec -T app python -m etl.load_raw
+	@echo "  Step 2: Transform to marts"
+	@$(DOCKER_COMPOSE) exec -T app python -m etl.transform_marts
+	@echo "$(GREEN)✓ ETL completado$(NC)"
 
-lint: ## Ejecutar linters
-	docker compose exec app ruff check .
-	docker compose exec app black --check .
-	docker compose exec app isort --check-only .
+# Testing
+test:
+	@echo "$(GREEN)▶ Ejecutando tests...$(NC)"
+	@$(DOCKER_COMPOSE) exec -T app pytest tests/ -v --tb=short
 
-format: ## Formatear código
-	docker compose exec app ruff check . --fix
-	docker compose exec app black .
-	docker compose exec app isort .
+test-cov:
+	@echo "$(GREEN)▶ Ejecutando tests con coverage...$(NC)"
+	@$(DOCKER_COMPOSE) exec -T app pytest tests/ -v --cov=app --cov-report=term-missing
 
-shell: ## Abrir shell en el container
-	docker compose exec app bash
+# Demo
+demo:
+	@echo "$(GREEN)▶ Ejecutando demo ETAPA 5...$(NC)"
+	@$(DOCKER_COMPOSE) exec -T app python demo_etapa5.py
 
-db-shell: ## Abrir shell de PostgreSQL
-	docker compose exec db psql -U postgres -d app_db
+streamlit:
+	@echo "$(GREEN)▶ Iniciando Streamlit Demo...$(NC)"
+	@streamlit run streamlit_app.py
 
-clean: ## Limpiar containers y volúmenes
-	docker compose down -v
-	find . -type d -name "__pycache__" -exec rm -rf {} +
-	find . -type f -name "*.pyc" -delete
-	rm -rf .pytest_cache
-	rm -rf htmlcov
+# Health checks
+health:
+	@echo "$(BLUE)▶ Verificando salud del sistema...$(NC)"
+	@sleep 2
+	@curl -s http://localhost:8000/health | jq . || echo "$(RED)✗ API no disponible$(NC)"
+
+# Logs
+logs:
+	@echo "$(BLUE)▶ Logs en vivo (Ctrl+C para salir)...$(NC)"
+	@$(DOCKER_COMPOSE) logs -f app
+
+# Shell access
+shell:
+	@echo "$(BLUE)▶ Abriendo shell en container...$(NC)"
+	@$(DOCKER_COMPOSE) exec app bash
+
+db-shell:
+	@echo "$(BLUE)▶ Conectando a PostgreSQL...$(NC)"
+	@$(DOCKER_COMPOSE) exec db psql -U postgres -d ciclovias_caba_db
+
+# Cleanup
+clean:
+	@echo "$(YELLOW)⚠  Limpiando containers y volúmenes...$(NC)"
+	@$(DOCKER_COMPOSE) down -v
+	@rm -f logs/app.log
+	@find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+	@find . -type f -name "*.pyc" -delete 2>/dev/null || true
+	@echo "$(GREEN)✓ Limpieza completada$(NC)"
+
+# API requests (examples)
+api-resumen:
+	@echo "$(BLUE)▶ Obteniendo resumen...$(NC)"
+	@curl -s http://localhost:8000/api/v1/analytics/resumen | jq .
+
+api-pregunta-1:
+	@echo "$(BLUE)▶ Pregunta 1: Desigualdad territorial...$(NC)"
+	@curl -s "http://localhost:8000/api/v1/analytics/preguntas/1/desigualdad-territorial?limit=5" | jq .
+
+# Quick start (all-in-one)
+quickstart: up etl test health
+	@echo ""
+	@echo "$(GREEN)╔════════════════════════════════════════════════════════════════╗$(NC)"
+	@echo "$(GREEN)║  $(PROJECT_NAME) - Quick Start Completado ✓                 $(NC)"
+	@echo "$(GREEN)╚════════════════════════════════════════════════════════════════╝$(NC)"
+	@echo ""
+	@echo "$(BLUE)Próximos pasos:$(NC)"
+	@echo "  1. Explorar API:  $(YELLOW)make api-resumen$(NC)"
+	@echo "  2. Ver demos:     $(YELLOW)make demo$(NC)"
+	@echo "  3. Swagger docs:  $(YELLOW)http://localhost:8000/api/v1/docs$(NC)"
+	@echo ""
+
+.PHONY: quickstart api-pregunta-1 api-resumen clean db-shell shell logs health streamlit demo test-cov test etl install build restart down up
 	rm -rf .coverage
 
 migrate: ## Ejecutar migraciones

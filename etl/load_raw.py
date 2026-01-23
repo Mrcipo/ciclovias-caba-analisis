@@ -95,15 +95,11 @@ class CicloviasIngestion:
             rows_processed = 0
             rows_inserted = 0
             rows_failed = 0
-            validation_errors = []
 
             # Procesar cada fila
             for idx, row in df.iterrows():
                 rows_processed += 1
                 row_data = row.to_dict()
-
-                # Validar fila
-                is_valid, error = self.validate_row(row_data, idx + 1)
 
                 # Crear registro raw
                 raw_record = RawCiclovias(
@@ -111,24 +107,17 @@ class CicloviasIngestion:
                     tipo=row_data.get("tipo"),
                     nombre=row_data.get("nombre"),
                     estado=row_data.get("estado"),
-                    extension_km=str(row_data.get("extension_km")) if row_data.get("extension_km") else None,
-                    comuna=row_data.get("comuna"),
+                    extension_km=str(row_data.get("extension_km")) if pd.notna(row_data.get("extension_km")) else None,
+                    comuna=str(row_data.get("comuna")) if pd.notna(row_data.get("comuna")) else None,
                     barrio=row_data.get("barrio"),
                     ubicacion=row_data.get("ubicacion"),
                     geometry=row_data.get("geometry"),
                     source_file=file_name,
                     row_number=idx + 1,
-                    is_valid=is_valid,
-                    load_metadata=error if not is_valid else None,
                 )
 
                 self.db.add(raw_record)
-
-                if is_valid:
-                    rows_inserted += 1
-                else:
-                    rows_failed += 1
-                    validation_errors.append(error)
+                rows_inserted += 1
 
                 # Commit cada 100 filas
                 if rows_processed % 100 == 0:
@@ -143,7 +132,6 @@ class CicloviasIngestion:
                 rows_processed=rows_processed,
                 rows_inserted=rows_inserted,
                 rows_failed=rows_failed,
-                errors=validation_errors if validation_errors else None,
             )
 
             return {
@@ -152,7 +140,6 @@ class CicloviasIngestion:
                 "rows_processed": rows_processed,
                 "rows_inserted": rows_inserted,
                 "rows_failed": rows_failed,
-                "validation_errors": validation_errors,
             }
 
         except Exception as e:

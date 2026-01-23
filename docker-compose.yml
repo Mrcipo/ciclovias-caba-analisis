@@ -4,29 +4,32 @@ services:
   app:
     build:
       context: .
-      dockerfile: dockerfile
+      dockerfile: Dockerfile
     container_name: app
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@db:5432/ciclovias_caba_db}
       - ENVIRONMENT=${ENVIRONMENT:-development}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_DB=${POSTGRES_DB:-ciclovias_caba_db}
     volumes:
       - .:/app
+      - ./data:/app/data  # Monta carpeta data local
     depends_on:
-      postgres_db:
+      db:
         condition: service_healthy
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
-  postgres_db:
+  db:
     image: postgres:15-alpine
     container_name: postgres_db
-    ports:
-      - "15432:5432"  # Puerto externo diferente: 15432
+    # Puerto no expuesto - solo accesible internamente
     environment:
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_DB=${POSTGRES_DB:-ciclovias_caba_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

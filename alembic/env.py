@@ -6,7 +6,11 @@ from sqlalchemy import pool
 
 from alembic import context
 from app.db.base import Base
-from app.models.etl import ETLRun, RawCiclovias  # noqa: F401
+from app.models.etl import ETLRun, RawCiclovias, StagingCiclovias, CategoryCatalog  # noqa: F401
+from app.models.marts import (  # noqa: F401
+    DimComuna, DimBarrio, DimCalle, DimBicisendaType,
+    DimCicloObservacion, FactCicloviasSegments
+)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

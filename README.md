@@ -1,188 +1,151 @@
-# API Project - Etapa 0: Fundaciones
+# Ciclovias CABA - Analisis de Infraestructura Ciclista
 
-API RESTful construida con FastAPI, PostgreSQL y Docker.
+Plataforma de analisis geoespacial para ciclovias en CABA. Expone 10 preguntas clave via API REST y un dashboard opcional en Streamlit.
 
-## 🏗️ Arquitectura
+## Por que / Que / Como
+
+- Por que: la infraestructura ciclista es heterogenea y requiere medicion comparable para decisiones de politica publica.
+- Que: pipeline ETL + API + observabilidad que responde 10 preguntas de negocio y valida calidad de datos.
+- Como: FastAPI + PostgreSQL + Docker + Pytest, con schemas Pydantic y salud del sistema.
+
+## Arquitectura
 
 ```
-.
-├── app/
-│   ├── main.py              # Punto de entrada de la aplicación
-│   ├── core/
-│   │   ├── __init__.py
-│   │   └── config.py        # Configuración centralizada
-│   ├── api/                 # Endpoints de la API
-│   ├── models/              # Modelos SQLAlchemy
-│   ├── schemas/             # Schemas Pydantic
-│   └── services/            # Lógica de negocio
-├── tests/                   # Tests con pytest
-├── docker-compose.yml       # Orquestación de servicios
-├── Dockerfile               # Imagen de la aplicación
-├── pyproject.toml           # Dependencias y configuración
-└── .github/workflows/       # CI/CD con GitHub Actions
+Datos (CSV) --> ETL (load_raw -> transform_marts) --> PostgreSQL
+                                            |--> API FastAPI (/api/v1)
+                                            |--> Observabilidad (health, logs, DQ)
+                                            |--> Streamlit (opcional)
 ```
 
-### Stack Tecnológico
+## Quick start (end-to-end < 30 min)
 
-- **Framework**: FastAPI 0.109+
-- **Base de datos**: PostgreSQL 15
-- **ORM**: SQLAlchemy 2.0
-- **Migraciones**: Alembic
-- **Testing**: Pytest + Coverage
-- **Linting**: Ruff, Black, isort
-- **Type checking**: MyPy
-- **Containerización**: Docker + Docker Compose
-
-## 🚀 Quick Start
-
-### Prerequisitos
-
-- Docker y Docker Compose
-- Python 3.11+ (para desarrollo local)
-- Poetry (opcional, para desarrollo local)
-
-### Instalación
-
-1. Clonar el repositorio:
 ```bash
-git clone <repository-url>
-cd <project-name>
-```
-
-2. Crear archivo de variables de entorno:
-```bash
+# 1) Configuracion
 cp .env.example .env
+
+# 2) Levantar servicios
+make up
+
+# 3) Correr ETL
+make etl
+
+# 4) Verificar salud
+curl http://localhost:8000/health | jq .
+
+# 5) Explorar API
+open http://localhost:8000/api/v1/docs
 ```
 
-3. Levantar los servicios:
-```bash
-docker compose up --build
-```
+## Runbook (ejecucion)
 
-La API estará disponible en:
-- **API**: http://localhost:8000
-- **Documentación interactiva**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
+- Con Makefile:
+  ```bash
+  make up
+  make etl
+  make test
+  make health
+  make streamlit   # opcional
+  make down
+  ```
 
-### Verificación
+- Con helper:
+  ```bash
+  python manage.py etl_run
+  ```
 
-```bash
-# Health check
-curl http://localhost:8000/health
+- Manual (equivalente):
+  ```bash
+  docker compose up -d
+  docker compose exec app python -m etl.load_raw
+  docker compose exec app python -m etl.transform_marts
+  docker compose exec app pytest tests/ -v
+  curl http://localhost:8000/health | jq .
+  ```
 
-# Root endpoint
-curl http://localhost:8000/
+## API
 
-# API v1
-curl http://localhost:8000/api/v1/
-```
+Base URL: `http://localhost:8000/api/v1`
 
-## 🧪 Testing
+### Endpoints principales
 
-### Ejecutar tests dentro del container
+- `GET /analytics/resumen`
+- `GET /analytics/preguntas/1/desigualdad-territorial`
+- `GET /analytics/preguntas/2/barrios-peor-acceso`
+- `GET /analytics/preguntas/3/estado-red`
+- `GET /analytics/preguntas/4/continuidad-red`
+- `GET /analytics/preguntas/5/tipo-calle-ciclovias`
+- `GET /analytics/preguntas/6/riesgo-sentido`
+- `GET /analytics/preguntas/7/lado-ciclovias`
+- `GET /analytics/preguntas/8/integracion-tp`
+- `GET /analytics/preguntas/9/evolucion-historica`
+- `GET /analytics/preguntas/10/calles-alta-densidad`
 
-```bash
-docker compose exec app pytest
-```
+Ver detalle de metricas por pregunta en `RESULTADOS.md`.
 
-### Tests con coverage
-
-```bash
-docker compose exec app pytest --cov --cov-report=html
-```
-
-### Desarrollo local (con Poetry)
-
-```bash
-# Instalar dependencias
-poetry install
-
-# Ejecutar tests
-poetry run pytest
-
-# Coverage
-poetry run pytest --cov --cov-report=term-missing
-```
-
-## 🔧 Desarrollo
-
-### Linting y formateo
-
-```bash
-# Ruff (linting)
-docker compose exec app ruff check .
-
-# Black (formateo)
-docker compose exec app black .
-
-# isort (ordenar imports)
-docker compose exec app isort .
-
-# Todos juntos
-docker compose exec app ruff check . && \
-  docker compose exec app black . && \
-  docker compose exec app isort .
-```
-
-### Pre-commit hooks (opcional)
+### Ejemplos curl
 
 ```bash
-# Instalar hooks
-poetry run pre-commit install
+# Resumen
+curl -s http://localhost:8000/api/v1/analytics/resumen | jq .
 
-# Ejecutar manualmente
-poetry run pre-commit run --all-files
+# Pregunta 1 (top 3 comunas)
+curl -s "http://localhost:8000/api/v1/analytics/preguntas/1/desigualdad-territorial?limit=3" | jq .
+
+# Pregunta 5 (tipos de calle)
+curl -s "http://localhost:8000/api/v1/analytics/preguntas/5/tipo-calle-ciclovias" | jq .
 ```
 
-### Type checking
+### Ejemplo Python
+
+```python
+import requests
+
+resumen = requests.get("http://localhost:8000/api/v1/analytics/resumen").json()
+print(resumen["total_segmentos"], resumen["total_km"])
+```
+
+## Resultados (10 preguntas -> metrica -> endpoint)
+
+Ver `RESULTADOS.md` para la tabla consolidada.
+
+## Streamlit (opcional)
 
 ```bash
-docker compose exec app mypy app/
+pip install streamlit
+streamlit run streamlit_app.py
 ```
 
-## 📝 Variables de Entorno
+El dashboard permite configurar el `API Base URL` desde la sidebar.
 
-| Variable | Descripción | Default |
-|----------|-------------|---------|
-| `ENVIRONMENT` | Entorno de ejecución | `development` |
-| `DEBUG` | Modo debug | `True` |
-| `SECRET_KEY` | Clave secreta | - |
-| `DATABASE_URL` | URL de conexión a PostgreSQL | `postgresql://...` |
-| `POSTGRES_USER` | Usuario de PostgreSQL | `postgres` |
-| `POSTGRES_PASSWORD` | Contraseña de PostgreSQL | `postgres` |
-| `POSTGRES_DB` | Nombre de la base de datos | `app_db` |
-| `API_V1_PREFIX` | Prefijo de la API v1 | `/api/v1` |
-| `PROJECT_NAME` | Nombre del proyecto | `API Project` |
+## Decisiones tecnicas (resumen)
 
-## 🔄 CI/CD
+- FastAPI: tipado + OpenAPI automatico.
+- PostgreSQL: base relacional solida para analisis.
+- Pydantic: validacion de inputs/outputs.
+- Docker: reproducibilidad y setup rapido.
+- Pytest: pruebas automatizadas.
 
-GitHub Actions ejecuta automáticamente en cada push/PR:
+## Data Quality y Limitaciones
 
-1. **Lint**: Ruff, Black, isort
-2. **Tests**: Pytest con coverage
-3. **Upload coverage**: Codecov (opcional)
+- Reporte de calidad: `DATA_QUALITY_REPORT.md`
+- Limitaciones: `KNOWN_LIMITATIONS.md`
 
-Ver configuración en `.github/workflows/ci.yml`
+## Postman
 
-## 📦 Comandos útiles
+Importar `postman_collection.json` y setear `Base URL = http://localhost:8000/api/v1`.
 
-```bash
-# Reconstruir containers
-docker compose up --build
+## Seguridad y datos sensibles
 
-# Ver logs
-docker compose logs -f app
+- No commitear `.env` (usar `.env.example`).
+- Las credenciales en `docker-compose.yml` se leen desde variables de entorno.
 
-# Acceder al shell del container
-docker compose exec app bash
+## Documentacion adicional
 
-# Detener servicios
-docker compose down
+- `QUICK_START.md` - guia paso a paso
+- `API_CONSUMO_GUIA.md` - mas ejemplos
+- `DOCUMENTATION_INDEX.md` - indice general
 
-# Eliminar volúmenes (⚠️ borra datos)
-docker compose down -v
+---
 
-# Ejecutar migraciones (cuando estén configuradas)
-docker compose exec app alembic upgrade head
-```
-
+Version: 1.0.0
+Ultima actualizacion: 2026-01-23

@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     API_V1_PREFIX: str = "/api/v1"
     SECRET_KEY: str = "change-this-secret-key"
+    # Logging
+    LOG_LEVEL: str = "INFO"
 
     # Database - estas variables ahora se leen del .env
     POSTGRES_USER: str = "postgres"

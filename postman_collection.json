@@ -1,0 +1,403 @@
+{
+  "info": {
+    "name": "Ciclovías CABA - API",
+    "description": "Colección de endpoints para análisis de ciclovías en CABA",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "item": [
+    {
+      "name": "Health & Status",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["health"]
+            },
+            "description": "Verifica la salud del sistema (DB, data freshness, completeness, ETL errors)"
+          }
+        },
+        {
+          "name": "Root",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": [""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics - Resumen",
+      "item": [
+        {
+          "name": "Resumen Ejecutivo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/resumen",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "resumen"]
+            },
+            "description": "Obtiene métricas ejecutivas: total segmentos, km, comunas, barrios, etc."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pregunta 1 - Desigualdad Territorial",
+      "item": [
+        {
+          "name": "Todas las comunas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/1/desigualdad-territorial?limit=15&offset=0",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "1", "desigualdad-territorial"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "15"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Cobertura de ciclovías por comuna"
+          }
+        },
+        {
+          "name": "Top 5 comunas por cobertura",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/1/desigualdad-territorial?limit=5&order_by=total_length_km",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "1", "desigualdad-territorial"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                },
+                {
+                  "key": "order_by",
+                  "value": "total_length_km"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Comuna específica",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/1/desigualdad-territorial?by_comuna_id=1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "1", "desigualdad-territorial"],
+              "query": [
+                {
+                  "key": "by_comuna_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Datos de una comuna específica (ejemplo: Comuna 1)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pregunta 2 - Barrios Peor Acceso",
+      "item": [
+        {
+          "name": "Todos los barrios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/2/barrios-peor-acceso?limit=46",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "2", "barrios-peor-acceso"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "46"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Top 10 barrios por acceso",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/2/barrios-peor-acceso?limit=10&order_by=promedio_length_km",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "2", "barrios-peor-acceso"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "order_by",
+                  "value": "promedio_length_km"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pregunta 3 - Estado de la Red",
+      "item": [
+        {
+          "name": "Estados del sistema",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/3/estado-red",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "3", "estado-red"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pregunta 4 - Continuidad Red",
+      "item": [
+        {
+          "name": "Análisis de continuidad",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/4/continuidad-red?limit=20",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "4", "continuidad-red"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pregunta 5 - Tipo de Ciclovía",
+      "item": [
+        {
+          "name": "Distribución por tipo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/5/tipo-calle",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "5", "tipo-calle"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pregunta 6 - Riesgo por Sentido",
+      "item": [
+        {
+          "name": "Análisis de sentido",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/6/riesgo-sentido",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "6", "riesgo-sentido"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pregunta 7 - Lado de Ciclovías",
+      "item": [
+        {
+          "name": "Distribución izq/der",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/7/lado-ciclovias",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "7", "lado-ciclovias"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pregunta 8 - Integración TP",
+      "item": [
+        {
+          "name": "Coexistencia con transporte pesado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/8/integracion-tp",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "8", "integracion-tp"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pregunta 9 - Evolución Histórica",
+      "item": [
+        {
+          "name": "Crecimiento temporal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/9/evolucion-historica",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "9", "evolucion-historica"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pregunta 10 - Calles Alta Densidad",
+      "item": [
+        {
+          "name": "Top 50 calles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/10/calles-alta-densidad?limit=50",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "10", "calles-alta-densidad"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Top 10 calles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/analytics/preguntas/10/calles-alta-densidad?limit=10",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "analytics", "preguntas", "10", "calles-alta-densidad"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Utils",
+      "item": [
+        {
+          "name": "OpenAPI Schema",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/openapi.json",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "openapi.json"]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "api_version",
+      "value": "v1",
+      "type": "string"
+    }
+  ]
+}
