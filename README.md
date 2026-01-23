@@ -14,10 +14,17 @@ Plataforma de analisis geoespacial para ciclovias en CABA. Expone 10 preguntas c
 Datos (CSV) --> ETL (load_raw -> transform_marts) --> PostgreSQL
                                             |--> API FastAPI (/api/v1)
                                             |--> Observabilidad (health, logs, DQ)
-                                            |--> Streamlit (opcional)
+                                            |--> Streamlit
 ```
 
 ## Quick start (end-to-end < 30 min)
+
+## Requisitos
+
+- Docker + Docker Compose
+- make
+- jq (para ejemplos con salida JSON)
+- Python 3.11+ (solo si usas Streamlit)
 
 ```bash
 # 1) Configuracion
@@ -33,7 +40,7 @@ make etl
 curl http://localhost:8000/health | jq .
 
 # 5) Explorar API
-open http://localhost:8000/api/v1/docs
+Abrir en el navegador: http://localhost:8000/api/v1/docs
 ```
 
 ## Runbook (ejecucion)
