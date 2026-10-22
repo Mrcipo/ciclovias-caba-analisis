@@ -1,0 +1,6 @@
+tipo,nombre,estado,extension_km,comuna,barrio,ubicacion,geometry
+ciclovia,Av. Corrientes,operativa,1.2,1,San Nicolas,Av. Corrientes 1000,
+ciclopista,Av. Libertador,operativa,3.5,14,Palermo,Av. del Libertador 3000,
+ciclocarril,Billinghurst,operativa,0.8,14,Palermo,Billinghurst 1500,
+ciclovia,Av. Rivadavia,en construccion,2.0,6,Caballito,Av. Rivadavia 5000,
+ciclovia,,operativa,0.4,6,Caballito,,

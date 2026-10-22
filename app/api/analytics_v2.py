@@ -8,8 +8,7 @@ Versión mejorada con:
 - Documentación OpenAPI/Swagger
 - Respuestas consistentes
 """
-from datetime import datetime
-from typing import Optional, List
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text

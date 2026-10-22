@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import etl, analytics, analytics_v2
+from app.api import etl, analytics_v2
 from app.core.config import settings
 from app.db.base import SessionLocal
 from app.health import get_health_report

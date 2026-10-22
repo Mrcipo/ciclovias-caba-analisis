@@ -1,7 +1,6 @@
 """
 Configuración de logging estructurado JSON para la aplicación.
 """
-import json
 import logging
 from datetime import datetime
 from typing import Any, Dict

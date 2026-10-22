@@ -4,9 +4,8 @@ Test script para ETAPA 4 - API REST
 Prueba todos los endpoints con filtros, paginación y ordenamiento
 """
 import requests
-import json
 from datetime import datetime
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 # Color codes para terminal
 GREEN = '\033[92m'

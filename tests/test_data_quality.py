@@ -2,7 +2,6 @@
 Tests de Data Quality.
 """
 import pytest
-from sqlalchemy.orm import Session
 
 from app.db.base import SessionLocal
 from app.models.marts import (
@@ -37,7 +36,9 @@ def valid_data(db_session):
     barrio = DimBarrio(barrio_name="Centro", comuna_code="01")
     calle = DimCalle(calle_nombre="Test St", tipo_calle="calle")
     
-    db_session.add_all([comuna, barrio, calle])
+    db_session.add(comuna)
+    db_session.flush()  # dim_barrio has an FK to dim_comuna
+    db_session.add_all([barrio, calle])
     db_session.flush()
     
     # Crear hechos válidos

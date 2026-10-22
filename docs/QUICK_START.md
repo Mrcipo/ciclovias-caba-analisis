@@ -187,11 +187,11 @@ docker compose exec -T app pytest tests/ -v
 
 ### 5.1 Acceder a Swagger UI
 ```
-URL: http://localhost:8000/api/v1/docs
+URL: http://localhost:8000/docs
 ```
 
 **En el navegador**:
-1. Abre http://localhost:8000/api/v1/docs
+1. Abre http://localhost:8000/docs
 2. Verás interfaz interactiva Swagger
 3. Expande endpoints (▶) para ver detalles
 4. Haz click en "Try it out" para ejecutar
@@ -231,7 +231,7 @@ curl -s "http://localhost:8000/api/v1/analytics/preguntas/1/desigualdad-territor
 
 ### 5.4 Otras URLs Útiles
 ```
-ReDoc (documentation):   http://localhost:8000/api/v1/redoc
+ReDoc (documentation):   http://localhost:8000/redoc
 OpenAPI schema:         http://localhost:8000/api/v1/openapi.json
 Health check:           http://localhost:8000/health
 Root endpoint:          http://localhost:8000/
@@ -310,7 +310,7 @@ streamlit run streamlit_app.py
 ### Para Exploración
 ```bash
 # 1. Acceder a Swagger
-open http://localhost:8000/api/v1/docs
+open http://localhost:8000/docs
 
 # 2. Ejecutar algunas queries
 curl http://localhost:8000/api/v1/analytics/preguntas/2/barrios-peor-acceso | jq .

@@ -4,12 +4,12 @@ Data Quality checks para validación continua.
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models.marts import DimBarrio, DimCalle, DimComuna, FactCicloviasSegments
+from app.models.marts import DimCalle, FactCicloviasSegments
 
 
 class SeverityLevel(str, Enum):
@@ -188,7 +188,6 @@ class DataQualityChecker:
     
     def check_data_freshness(self, max_days_stale: int = 7) -> None:
         """Verifica que los datos no sean muy antiguos."""
-        from datetime import timedelta
         
         # Buscar registros más antiguos
         oldest = self.db.query(func.min(FactCicloviasSegments.created_at)).scalar()

@@ -9,8 +9,8 @@ http://localhost:8000/api/v1
 
 ### Documentación Interactiva
 ```
-Swagger: http://localhost:8000/api/v1/docs
-ReDoc: http://localhost:8000/api/v1/redoc
+Swagger: http://localhost:8000/docs
+ReDoc: http://localhost:8000/redoc
 ```
 
 ---

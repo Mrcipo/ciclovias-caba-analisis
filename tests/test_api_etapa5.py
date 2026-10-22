@@ -3,7 +3,6 @@ Tests para API endpoints.
 """
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
 
 from app.main import app
 from app.db.base import SessionLocal
@@ -41,7 +40,9 @@ def sample_data(db_session):
     barrio = DimBarrio(barrio_name="Centro", comuna_code="01")
     calle = DimCalle(calle_nombre="Av. 9 de Julio", tipo_calle="avenida")
     
-    db_session.add_all([comuna, barrio, calle])
+    db_session.add(comuna)
+    db_session.flush()  # dim_barrio has an FK to dim_comuna
+    db_session.add_all([barrio, calle])
     db_session.flush()
     
     # Hechos (múltiples para testing)
@@ -68,7 +69,7 @@ class TestAPIHealth:
         """Root endpoint debe retornar 200."""
         response = client.get("/")
         assert response.status_code == 200
-        assert "mensaje" in response.json()
+        assert "message" in response.json()
     
     def test_health_endpoint(self, client):
         """Health endpoint debe retornar status."""
@@ -179,7 +180,7 @@ class TestDataConsistency:
         # Si hay comunas, cada una debe tener métricas
         if "comunas" in data:
             for comuna in data["comunas"]:
-                assert "id" in comuna or "code" in comuna
+                assert "comuna_code" in comuna
                 assert "total_segmentos" in comuna or "segmentos" in comuna
     
     def test_resumen_total_consistency(self, client, sample_data):

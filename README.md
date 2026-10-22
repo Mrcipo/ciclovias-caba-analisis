@@ -1,158 +1,137 @@
-# Ciclovias CABA - Analisis de Infraestructura Ciclista
+🌐 **English** · [Español](README.es.md)
 
-Plataforma de analisis geoespacial para ciclovias en CABA. Expone 10 preguntas clave via API REST y un dashboard opcional en Streamlit.
+# Ciclovías CABA — Bike Lane Infrastructure Analysis
 
-## Por que / Que / Como
+[![CI](https://github.com/Mrcipo/ciclovias-caba-analisis/actions/workflows/ci.yml/badge.svg)](https://github.com/Mrcipo/ciclovias-caba-analisis/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.161-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-- Por que: la infraestructura ciclista es heterogenea y requiere medicion comparable para decisiones de politica publica.
-- Que: pipeline ETL + API + observabilidad que responde 10 preguntas de negocio y valida calidad de datos.
-- Como: FastAPI + PostgreSQL + Docker + Pytest, con schemas Pydantic y salud del sistema.
+ETL pipeline and REST API that analyse the bike lane network of the City of Buenos Aires (CABA).
+A CSV of bike lane segments goes through raw → staging → dimensional model layers in PostgreSQL, and
+ten business questions (territorial coverage, network status, street types, history…) are answered by
+SQL views exposed through FastAPI. An optional Streamlit dashboard consumes the API.
 
-## Arquitectura
+## Architecture
 
+```mermaid
+flowchart LR
+    CSV[/ciclovias CSV/] --> RAW[raw_ciclovias<br/>as loaded]
+    RAW --> STG[staging<br/>normalised + quality flags]
+    CAT[(category_catalog)] -.-> STG
+    STG --> MARTS[dimensions + fact_ciclovias_segments]
+    MARTS --> VIEWS[11 SQL views<br/>one per question + summary]
+    VIEWS --> API[FastAPI /api/v1]
+    API --> ST[Streamlit dashboard]
+    API --> HC[/health + data quality checks/]
 ```
-Datos (CSV) --> ETL (load_raw -> transform_marts) --> PostgreSQL
-                                            |--> API FastAPI (/api/v1)
-                                            |--> Observabilidad (health, logs, DQ)
-                                            |--> Streamlit
-```
 
-## Quick start (end-to-end < 30 min)
+| Stage | Code | What it does |
+|-------|------|--------------|
+| Raw | `etl/load_raw.py` | Loads the CSV row by row into `raw_ciclovias` and records the run in `etl_runs`. |
+| Staging | `etl/transform_staging.py` | Trims and lowercases text, coerces lengths to numbers, maps categories through `category_catalog` and flags invalid rows (e.g. missing name). |
+| Marts | `etl/transform_marts.py` | Builds comuna, barrio, street and lane-type dimensions and the `fact_ciclovias_segments` table. |
+| Views | `etl/vistas_marts.py` | One SQL view per business question plus a general summary. |
+| Orchestration | `etl/run_pipeline.py` | Runs every stage for one CSV: `python -m etl.run_pipeline <csv>`. |
+| API | `app/` | Analytics endpoints, ETL endpoints (upload a CSV, list runs, staging quality report) and `/health`. |
 
-## Requisitos
+## Quick start (Docker)
 
-- Docker + Docker Compose
-- make
-- jq (para ejemplos con salida JSON)
-- Python 3.11+ (solo si usas Streamlit)
+Requirements: Docker with Compose, `make`, and the bike lane CSV (it is **not** included in the repo).
 
 ```bash
-# 1) Configuracion
 cp .env.example .env
+mkdir -p data && cp /path/to/ciclovias.csv data/ciclovias.csv
 
-# 2) Levantar servicios
-make up
-
-# 3) Correr ETL
-make etl
-
-# 4) Verificar salud
-curl http://localhost:8000/health | jq .
-
-# 5) Explorar API
-Abrir en el navegador: http://localhost:8000/api/v1/docs
+make up         # API + PostgreSQL
+make migrate    # alembic upgrade head
+make etl        # raw -> staging -> marts -> views (CSV=data/ciclovias.csv by default)
+make health
 ```
 
-## Runbook (ejecucion)
+Then open `http://localhost:8000/docs` for the interactive API docs.
 
-- Con Makefile:
-  ```bash
-  make up
-  make etl
-  make test
-  make health
-  make streamlit   # opcional
-  make down
-  ```
+The loader expects these columns (names are lowercased and normalised on load):
+`tipo, nombre, estado, extension_km, comuna, barrio, ubicacion, geometry`.
+`tests/data/ciclovias_sample.csv` is a five-row example with that shape.
 
-- Con helper:
-  ```bash
-  python manage.py etl_run
-  ```
+### Without Docker
 
-- Manual (equivalente):
-  ```bash
-  docker compose up -d
-  docker compose exec app python -m etl.load_raw
-  docker compose exec app python -m etl.transform_marts
-  docker compose exec app pytest tests/ -v
-  curl http://localhost:8000/health | jq .
-  ```
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ciclovias_caba_db
+alembic upgrade head
+python -m etl.run_pipeline data/ciclovias.csv
+uvicorn app.main:app --reload
+```
 
 ## API
 
 Base URL: `http://localhost:8000/api/v1`
 
-### Endpoints principales
+| # | Question | Endpoint |
+|---|----------|----------|
+| – | Executive summary | `GET /analytics/resumen` |
+| 1 | Territorial inequality in coverage | `GET /analytics/preguntas/1/desigualdad-territorial` |
+| 2 | Neighbourhoods with the worst access | `GET /analytics/preguntas/2/barrios-peor-acceso` |
+| 3 | Network status | `GET /analytics/preguntas/3/estado-red` |
+| 4 | Network continuity / fragmentation | `GET /analytics/preguntas/4/continuidad-red` |
+| 5 | Street types with bike lanes | `GET /analytics/preguntas/5/tipo-calle-ciclovias` |
+| 6 | Risk by traffic direction | `GET /analytics/preguntas/6/riesgo-sentido` |
+| 7 | Left / right side distribution | `GET /analytics/preguntas/7/lado-ciclovias` |
+| 8 | Integration with heavy transport | `GET /analytics/preguntas/8/integracion-tp` |
+| 9 | Historical evolution | `GET /analytics/preguntas/9/evolucion-historica` |
+| 10 | Streets with the highest density | `GET /analytics/preguntas/10/calles-alta-densidad` |
 
-- `GET /analytics/resumen`
-- `GET /analytics/preguntas/1/desigualdad-territorial`
-- `GET /analytics/preguntas/2/barrios-peor-acceso`
-- `GET /analytics/preguntas/3/estado-red`
-- `GET /analytics/preguntas/4/continuidad-red`
-- `GET /analytics/preguntas/5/tipo-calle-ciclovias`
-- `GET /analytics/preguntas/6/riesgo-sentido`
-- `GET /analytics/preguntas/7/lado-ciclovias`
-- `GET /analytics/preguntas/8/integracion-tp`
-- `GET /analytics/preguntas/9/evolucion-historica`
-- `GET /analytics/preguntas/10/calles-alta-densidad`
+ETL endpoints live under `/etl` (`POST /etl/ingest/ciclovias`, `GET /etl/runs`,
+`POST /etl/staging/transform/{run_id}`, `GET /etl/staging/quality-report/{run_id}`).
+Field-level details per question are in [docs/RESULTADOS.md](docs/RESULTADOS.md) and a Postman collection
+is included (`postman_collection.json`).
 
-Ver detalle de metricas por pregunta en `RESULTADOS.md`.
-
-### Ejemplos curl
-
-```bash
-# Resumen
-curl -s http://localhost:8000/api/v1/analytics/resumen | jq .
-
-# Pregunta 1 (top 3 comunas)
-curl -s "http://localhost:8000/api/v1/analytics/preguntas/1/desigualdad-territorial?limit=3" | jq .
-
-# Pregunta 5 (tipos de calle)
-curl -s "http://localhost:8000/api/v1/analytics/preguntas/5/tipo-calle-ciclovias" | jq .
-```
-
-### Ejemplo Python
-
-```python
-import requests
-
-resumen = requests.get("http://localhost:8000/api/v1/analytics/resumen").json()
-print(resumen["total_segmentos"], resumen["total_km"])
-```
-
-## Resultados (10 preguntas -> metrica -> endpoint)
-
-Ver `RESULTADOS.md` para la tabla consolidada.
-
-## Streamlit (opcional)
+## Streamlit dashboard (optional)
 
 ```bash
-pip install streamlit
+pip install streamlit plotly requests
 streamlit run streamlit_app.py
 ```
 
-El dashboard permite configurar el `API Base URL` desde la sidebar.
+The API base URL can be changed from the sidebar (defaults to `API_BASE` or `http://localhost:8000/api/v1`).
 
-## Decisiones tecnicas (resumen)
+## Tests
 
-- FastAPI: tipado + OpenAPI automatico.
-- PostgreSQL: base relacional solida para analisis.
-- Pydantic: validacion de inputs/outputs.
-- Docker: reproducibilidad y setup rapido.
-- Pytest: pruebas automatizadas.
+```bash
+make test       # inside Docker, against a separate test_db
+# or locally:
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/test_db pytest
+```
 
-## Data Quality y Limitaciones
+66 tests cover the raw loader, staging normalisation, the dimensional model, the data quality checks,
+the analytics endpoints and a full pipeline run on the sample CSV. The suite drops and recreates the
+schema, so it refuses to run unless the database name contains `test`. CI also checks that the
+migrations apply to an empty database and runs `ruff` (pyflakes rules only for now).
 
-- Reporte de calidad: `DATA_QUALITY_REPORT.md`
-- Limitaciones: `KNOWN_LIMITATIONS.md`
+## Known limitations
 
-## Postman
+The source data has gaps that limit some answers — for example, most segments have no usable status,
+so network-status metrics are approximate, and the dataset is a single snapshot rather than a time
+series. See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) and
+[docs/DATA_QUALITY_REPORT.md](docs/DATA_QUALITY_REPORT.md).
 
-Importar `postman_collection.json` y setear `Base URL = http://localhost:8000/api/v1`.
+## Project layout
 
-## Seguridad y datos sensibles
+```
+app/             FastAPI app: routers, models, schemas, health and data quality
+etl/             raw loader, staging + marts transforms, SQL views, run_pipeline
+alembic/         database migrations
+tests/           pytest suite + sample CSV
+docs/            results, limitations, data quality, API guide; docs/history/ = per-stage notes
+scripts/dev/     ad-hoc scripts used while building each stage
+streamlit_app.py optional dashboard
+```
 
-- No commitear `.env` (usar `.env.example`).
-- Las credenciales en `docker-compose.yml` se leen desde variables de entorno.
+## License
 
-## Documentacion adicional
-
-- `QUICK_START.md` - guia paso a paso
-- `API_CONSUMO_GUIA.md` - mas ejemplos
-- `DOCUMENTATION_INDEX.md` - indice general
-
----
-
-Version: 1.0.0
-Ultima actualizacion: 2026-01-23
+Released under the [MIT License](LICENSE).

@@ -2,10 +2,8 @@
 Modelo dimensional para ETAPA 3 — Marts analíticos.
 Contiene dimensiones y tabla de hechos.
 """
-from datetime import datetime
-from typing import Optional
 
-from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.sql import func
 
 from app.db.base import Base

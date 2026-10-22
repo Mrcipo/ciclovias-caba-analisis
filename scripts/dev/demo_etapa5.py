@@ -9,15 +9,12 @@ Muestra:
 4. Health checks
 5. Sistema de alertas
 """
-import json
-from datetime import datetime
 
 from sqlalchemy.orm import Session
 
 from app.db.base import SessionLocal
 from app.observability import (
     ContextualLogger,
-    MetricsCollector,
     PipelineMonitor,
     configure_logging,
     validate_data_quality,
@@ -115,11 +112,11 @@ def demo_metrics():
     
     print("📈 Resumen de Métricas:")
     print(f"  • Total fases: {len(report['phases'])}")
-    print(f"  • Filas procesadas: 2,764")
-    print(f"  • Filas insertadas: 2,740")
-    print(f"  • Filas fallidas: 24")
+    print("  • Filas procesadas: 2,764")
+    print("  • Filas insertadas: 2,740")
+    print("  • Filas fallidas: 24")
     print(f"  • Duración total: {duration_load + duration_transform + duration_marts:.0f}ms")
-    print(f"\n📊 Reporte JSON (primeras 500 chars):")
+    print("\n📊 Reporte JSON (primeras 500 chars):")
     metrics_json = monitor.metrics.export_json()
     print(metrics_json[:500] + "...\n")
 
@@ -137,14 +134,14 @@ def demo_data_quality(db: Session):
     # Mostrar resultados
     print(f"  ✓ Timestamp: {result['timestamp']}")
     print(f"  ✓ Status: {result['status'].upper()}")
-    print(f"\n  Resultados:")
+    print("\n  Resultados:")
     print(f"    • Total issues encontrados: {result['total_issues']}")
     print(f"    • Critical: {result['critical']}")
     print(f"    • Warning: {result['warning']}")
     print(f"    • Info: {result['info']}")
     
     if result["issues"]:
-        print(f"\n  📋 Issues encontrados:")
+        print("\n  📋 Issues encontrados:")
         for issue in result["issues"][:3]:  # Mostrar primeros 3
             print(f"\n    • {issue['check_name']} ({issue['severity'].upper()})")
             print(f"      Message: {issue['message']}")
@@ -154,9 +151,9 @@ def demo_data_quality(db: Session):
         if len(result["issues"]) > 3:
             print(f"\n    ... y {len(result['issues']) - 3} más issues")
     else:
-        print(f"\n  ✅ No issues detectados - Data quality OK!")
+        print("\n  ✅ No issues detectados - Data quality OK!")
     
-    print(f"\n✅ Data quality check completado")
+    print("\n✅ Data quality check completado")
 
 
 def demo_health_checks(db: Session):
@@ -183,7 +180,7 @@ def demo_health_checks(db: Session):
     
     # Resumen
     summary = report["summary"]
-    print(f"\n📊 Resumen:")
+    print("\n📊 Resumen:")
     print(f"  • Checks ejecutados: {summary['total_checks']}")
     print(f"  • Checks pasados: {summary['passed_checks']}")
     print(f"  • Total alertas: {summary['total_alerts']}")
@@ -192,13 +189,13 @@ def demo_health_checks(db: Session):
     
     # Alertas
     if report["alerts"]:
-        print(f"\n🚨 Alertas Generadas:")
+        print("\n🚨 Alertas Generadas:")
         for alert in report["alerts"]:
             emoji_alert = "❌" if alert["severity"] == "critical" else "⚠️" if alert["severity"] == "warning" else "ℹ️"
             print(f"  {emoji_alert} {alert['name']} ({alert['severity'].upper()})")
             print(f"     {alert['message']}")
     else:
-        print(f"\n✅ Sin alertas - Sistema en buen estado")
+        print("\n✅ Sin alertas - Sistema en buen estado")
 
 
 def demo_test_summary():
@@ -255,7 +252,7 @@ def demo_test_summary():
     print("     • etl/: 85%+")
     print("     • app/api/: 80%+")
     
-    print(f"\n✅ Ejecución: pytest tests/ -v --cov=app")
+    print("\n✅ Ejecución: pytest tests/ -v --cov=app")
 
 
 def main():

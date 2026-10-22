@@ -1,7 +1,7 @@
 """
 Métricas y monitoreo del pipeline ETL.
 """
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, Optional

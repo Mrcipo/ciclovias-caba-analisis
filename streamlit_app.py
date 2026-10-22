@@ -8,7 +8,6 @@ import streamlit as st
 import requests
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
 from datetime import datetime
 
 # ============================================================================
@@ -150,7 +149,7 @@ with st.sidebar:
     # Status
     health = fetch_health()
     if health:
-        st.success(f"✅ API Online", icon="🟢")
+        st.success("✅ API Online", icon="🟢")
         st.caption(f"Status: {health.get('status', 'unknown').upper()}")
     else:
         st.error("❌ API Offline", icon="🔴")

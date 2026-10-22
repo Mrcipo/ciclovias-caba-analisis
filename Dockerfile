@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
@@ -8,17 +8,9 @@ RUN apt-get update && apt-get install -y \
     postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy dependency files
-COPY pyproject.toml poetry.lock* ./
-
-# Install Poetry
-RUN pip install --no-cache-dir poetry==1.7.1
-
-# Configure Poetry to not create virtual environment
-RUN poetry config virtualenvs.create false
-
 # Install dependencies
-RUN poetry install --no-interaction --no-ansi
+COPY requirements.txt requirements-dev.txt ./
+RUN pip install --no-cache-dir -r requirements-dev.txt
 
 # Copy application code
 COPY . .

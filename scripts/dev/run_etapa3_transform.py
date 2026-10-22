@@ -30,7 +30,7 @@ else:
     print(f"Rows loaded: {result['rows_loaded']}")
     
     if result.get('errors'):
-        print(f"\nErrors encountered:")
+        print("\nErrors encountered:")
         for err in result['errors'][:5]:  # Show first 5
             print(f"  - {err}")
 

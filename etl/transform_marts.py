@@ -1,11 +1,8 @@
 """
 Transformador de staging → dimensiones + hechos para ETAPA 3.
 """
-import re
-from datetime import datetime
 from typing import Any, Dict, Optional
 
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.etl import StagingCiclovias

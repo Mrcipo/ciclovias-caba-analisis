@@ -4,7 +4,7 @@ Tests para validación y transformación de staging.
 import pytest
 from sqlalchemy.orm import Session
 
-from app.models.etl import CategoryCatalog, RawCiclovias, StagingCiclovias
+from app.models.etl import RawCiclovias, StagingCiclovias
 from app.db.base import SessionLocal
 from etl.transform_staging import StagingTransformer
 

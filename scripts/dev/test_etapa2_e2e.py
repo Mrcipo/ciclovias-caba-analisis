@@ -6,7 +6,6 @@ Transforma los datos raw existentes a staging y muestra reportes.
 import sys
 sys.path.insert(0, '/app')
 
-from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app.db.base import SessionLocal
 from app.models.etl import ETLRun, RawCiclovias, StagingCiclovias
@@ -78,7 +77,7 @@ def test_etapa2_e2e():
         
         # Muestra 3 registros inválidos
         if invalid_count > 0:
-            print(f"\n[4] Ejemplos de registros inválidos:")
+            print("\n[4] Ejemplos de registros inválidos:")
             invalid_records = db.query(StagingCiclovias).filter(
                 StagingCiclovias.run_id == run_id,
                 StagingCiclovias.is_valid == False
@@ -93,7 +92,7 @@ def test_etapa2_e2e():
                     print(f"    - Warnings: {rec.validation_warnings[:2]}")
         
         # Estadísticas de flags
-        print(f"\n[5] Análisis de flags de calidad...")
+        print("\n[5] Análisis de flags de calidad...")
         
         staging_with_flags = db.query(StagingCiclovias).filter(
             StagingCiclovias.run_id == run_id,
@@ -114,7 +113,7 @@ def test_etapa2_e2e():
             print("  ✓ No hay flags de calidad")
         
         # Test de categorías normalizadas
-        print(f"\n[6] Test de normalización de categorías...")
+        print("\n[6] Test de normalización de categorías...")
         tipo_variants = db.execute(text("""
             SELECT DISTINCT tipo_normalized, COUNT(*) as count
             FROM stg_ciclovias

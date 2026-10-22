@@ -14,15 +14,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Ciclovias CABA - management commands")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("etl_run", help="Run ETL: load_raw + transform_marts")
+    etl = sub.add_parser("etl_run", help="Run ETL: raw -> staging -> marts -> views")
+    etl.add_argument("csv_path", nargs="?", default="data/ciclovias.csv")
 
     args = parser.parse_args()
 
     if args.command == "etl_run":
-        code = run([sys.executable, "-m", "etl.load_raw"])
-        if code != 0:
-            return code
-        return run([sys.executable, "-m", "etl.transform_marts"])
+        return run([sys.executable, "-m", "etl.run_pipeline", args.csv_path])
 
     return 0
 

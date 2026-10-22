@@ -99,7 +99,8 @@ class CicloviasIngestion:
             # Procesar cada fila
             for idx, row in df.iterrows():
                 rows_processed += 1
-                row_data = row.to_dict()
+                # Empty CSV cells come in as NaN; store them as NULL
+                row_data = {k: (None if pd.isna(v) else v) for k, v in row.to_dict().items()}
 
                 # Crear registro raw
                 raw_record = RawCiclovias(

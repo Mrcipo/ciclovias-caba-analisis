@@ -1,7 +1,6 @@
 """
 Transformación de raw → staging con normalización y validación.
 """
-import re
 from typing import Any, Optional
 
 import pandas as pd

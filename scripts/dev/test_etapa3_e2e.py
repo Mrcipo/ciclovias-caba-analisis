@@ -6,7 +6,6 @@ Flujo: staging → marts (transformación) → vistas
 import sys
 sys.path.insert(0, '/app')
 
-from sqlalchemy.orm import Session
 from app.db.base import SessionLocal
 from app.models.etl import ETLRun
 from etl.transform_marts import MartsTransformer
@@ -100,7 +99,7 @@ def test_etapa3_e2e():
             FROM v_desigualdad_territorial_por_comuna 
             LIMIT 3
         """))
-        print(f"\n  Pregunta 1 (Desigualdad territorial):")
+        print("\n  Pregunta 1 (Desigualdad territorial):")
         for row in result:
             print(f"    - {row[0]}: {row[1]:.2f} km")
         
@@ -110,7 +109,7 @@ def test_etapa3_e2e():
             FROM v_barrios_peor_acceso 
             LIMIT 3
         """))
-        print(f"\n  Pregunta 2 (Barrios peor acceso):")
+        print("\n  Pregunta 2 (Barrios peor acceso):")
         for row in result:
             print(f"    - {row[0]}: promedio {row[1]:.2f} km")
         
@@ -119,7 +118,7 @@ def test_etapa3_e2e():
             SELECT bicisenda_type, tasa_cobertura_pct 
             FROM v_estado_red_ciclista
         """))
-        print(f"\n  Pregunta 3 (Estado de la red):")
+        print("\n  Pregunta 3 (Estado de la red):")
         for row in result:
             print(f"    - {row[0]}: {row[1]:.1f}%")
         
@@ -129,7 +128,7 @@ def test_etapa3_e2e():
             FROM v_tipo_calle_ciclovias 
             LIMIT 3
         """))
-        print(f"\n  Pregunta 5 (Tipo de calle):")
+        print("\n  Pregunta 5 (Tipo de calle):")
         for row in result:
             print(f"    - {row[0]}: {row[1]} segmentos")
         
@@ -139,7 +138,7 @@ def test_etapa3_e2e():
             FROM v_calles_alta_densidad 
             LIMIT 3
         """))
-        print(f"\n  Pregunta 10 (Calles alta densidad):")
+        print("\n  Pregunta 10 (Calles alta densidad):")
         for row in result:
             print(f"    - {row[0]}: {row[1]:.2f} km")
         

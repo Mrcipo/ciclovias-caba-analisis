@@ -3,7 +3,6 @@ Ejemplo de uso E2E para ETAPA 2 - Staging (normalización).
 Flujo: Ingestar CSV → Transformar a Staging → Reportes de calidad
 """
 import requests
-import json
 from pathlib import Path
 
 BASE_URL = "http://localhost:8000/api/v1"
@@ -28,7 +27,7 @@ def example_workflow():
         
         if response.status_code == 200:
             ingest_result = response.json()
-            print(f"✓ Ingesta exitosa")
+            print("✓ Ingesta exitosa")
             print(f"  - Run ID: {ingest_result['run_id']}")
             print(f"  - Filas procesadas: {ingest_result['rows_processed']}")
             print(f"  - Filas insertadas: {ingest_result['rows_inserted']}")
@@ -50,7 +49,7 @@ def example_workflow():
     
     if response.status_code == 200:
         transform_result = response.json()
-        print(f"✓ Transformación exitosa")
+        print("✓ Transformación exitosa")
         print(f"  - Filas procesadas: {transform_result['rows_processed']}")
         print(f"  - Filas transformadas: {transform_result['rows_inserted']}")
         print(f"  - Filas fallidas: {transform_result['rows_failed']}")
@@ -98,12 +97,12 @@ def example_workflow():
         print(f"  - Tasa de validez: {quality_report['validity_rate']}%")
         
         if quality_report['top_quality_flags']:
-            print(f"\n  Top Flags de Calidad:")
+            print("\n  Top Flags de Calidad:")
             for flag, count in quality_report['top_quality_flags']:
                 print(f"    - {flag}: {count} registros")
         
         if quality_report['top_warnings']:
-            print(f"\n  Top Warnings:")
+            print("\n  Top Warnings:")
             for warning, count in quality_report['top_warnings'][:5]:
                 print(f"    - {warning}: {count} registros")
     else:

@@ -1,4 +1,4 @@
-.PHONY: help up down logs etl test demo health install clean streamlit
+.PHONY: help up down logs migrate etl test demo health install clean streamlit
 
 # Color outputs
 BLUE := \033[0;34m
@@ -10,7 +10,8 @@ NC := \033[0m
 # Project
 PROJECT_NAME := ciclovias-caba-analisis
 DOCKER_IMAGE := $(PROJECT_NAME):latest
-DOCKER_COMPOSE := docker-compose
+DOCKER_COMPOSE := docker compose
+CSV ?= data/ciclovias.csv
 
 help:
 	@echo "$(BLUE)╔════════════════════════════════════════════════════════════════╗$(NC)"
@@ -26,7 +27,8 @@ help:
 	@echo ""
 	@echo "$(GREEN)Ejecución:$(NC)"
 	@echo ""
-	@echo "  $(YELLOW)make etl$(NC)         Ejecutar pipeline ETL (load + transform)"
+	@echo "  $(YELLOW)make migrate$(NC)     Crear/actualizar esquema (alembic upgrade head)"
+	@echo "  $(YELLOW)make etl$(NC)         Ejecutar pipeline ETL (CSV=data/ciclovias.csv)"
 	@echo "  $(YELLOW)make test$(NC)        Ejecutar tests (pytest)"
 	@echo "  $(YELLOW)make test-cov$(NC)    Tests con coverage"
 	@echo "  $(YELLOW)make demo$(NC)        Ejecutar demo interactiva (ETAPA 5)"
@@ -47,8 +49,8 @@ help:
 	@echo "$(GREEN)Endpoints:$(NC)"
 	@echo ""
 	@echo "  API:         http://localhost:8000"
-	@echo "  Swagger:     http://localhost:8000/api/v1/docs"
-	@echo "  ReDoc:       http://localhost:8000/api/v1/redoc"
+	@echo "  Swagger:     http://localhost:8000/docs"
+	@echo "  ReDoc:       http://localhost:8000/redoc"
 	@echo "  Health:      http://localhost:8000/health"
 	@echo ""
 
@@ -77,31 +79,40 @@ build:
 # Installation
 install:
 	@echo "$(GREEN)▶ Instalando dependencias...$(NC)"
-	@pip install -r requirements.txt
+	@pip install -r requirements-dev.txt
 	@echo "$(GREEN)✓ Dependencias instaladas$(NC)"
+
+# Database schema
+migrate:
+	@echo "$(GREEN)▶ Aplicando migraciones...$(NC)"
+	@$(DOCKER_COMPOSE) exec -T app alembic upgrade head
 
 # ETL Operations
 etl:
 	@echo "$(GREEN)▶ Ejecutando ETL Pipeline...$(NC)"
-	@echo "  Step 1: Load raw data"
-	@$(DOCKER_COMPOSE) exec -T app python -m etl.load_raw
-	@echo "  Step 2: Transform to marts"
-	@$(DOCKER_COMPOSE) exec -T app python -m etl.transform_marts
+	@$(DOCKER_COMPOSE) exec -T app python -m etl.run_pipeline $(CSV)
 	@echo "$(GREEN)✓ ETL completado$(NC)"
 
 # Testing
-test:
-	@echo "$(GREEN)▶ Ejecutando tests...$(NC)"
-	@$(DOCKER_COMPOSE) exec -T app pytest tests/ -v --tb=short
+# Tests run against a separate test_db (the suite drops and recreates the schema)
+TEST_DATABASE_URL := postgresql://postgres:postgres@db:5432/test_db
 
-test-cov:
+test-db:
+	@$(DOCKER_COMPOSE) exec -T db psql -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname='test_db'" | grep -q 1 \
+		|| $(DOCKER_COMPOSE) exec -T db createdb -U postgres test_db
+
+test: test-db
+	@echo "$(GREEN)▶ Ejecutando tests...$(NC)"
+	@$(DOCKER_COMPOSE) exec -T -e DATABASE_URL=$(TEST_DATABASE_URL) app pytest tests/ -v --tb=short
+
+test-cov: test-db
 	@echo "$(GREEN)▶ Ejecutando tests con coverage...$(NC)"
-	@$(DOCKER_COMPOSE) exec -T app pytest tests/ -v --cov=app --cov-report=term-missing
+	@$(DOCKER_COMPOSE) exec -T -e DATABASE_URL=$(TEST_DATABASE_URL) app pytest tests/ -v --cov=app --cov-report=term-missing
 
 # Demo
 demo:
 	@echo "$(GREEN)▶ Ejecutando demo ETAPA 5...$(NC)"
-	@$(DOCKER_COMPOSE) exec -T app python demo_etapa5.py
+	@$(DOCKER_COMPOSE) exec -T app python -m scripts.dev.demo_etapa5
 
 streamlit:
 	@echo "$(GREEN)▶ Iniciando Streamlit Demo...$(NC)"
@@ -146,7 +157,7 @@ api-pregunta-1:
 	@curl -s "http://localhost:8000/api/v1/analytics/preguntas/1/desigualdad-territorial?limit=5" | jq .
 
 # Quick start (all-in-one)
-quickstart: up etl test health
+quickstart: up migrate etl health
 	@echo ""
 	@echo "$(GREEN)╔════════════════════════════════════════════════════════════════╗$(NC)"
 	@echo "$(GREEN)║  $(PROJECT_NAME) - Quick Start Completado ✓                 $(NC)"
@@ -155,7 +166,7 @@ quickstart: up etl test health
 	@echo "$(BLUE)Próximos pasos:$(NC)"
 	@echo "  1. Explorar API:  $(YELLOW)make api-resumen$(NC)"
 	@echo "  2. Ver demos:     $(YELLOW)make demo$(NC)"
-	@echo "  3. Swagger docs:  $(YELLOW)http://localhost:8000/api/v1/docs$(NC)"
+	@echo "  3. Swagger docs:  $(YELLOW)http://localhost:8000/docs$(NC)"
 	@echo ""
 
 .PHONY: quickstart api-pregunta-1 api-resumen clean db-shell shell logs health streamlit demo test-cov test etl install build restart down up
